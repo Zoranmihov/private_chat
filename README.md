@@ -65,9 +65,3 @@ The project is self-hostable: you run your own backend server and distribute the
 - Subscribes to Redis channels for cross-node message delivery.
 - Fetches and delivers offline messages on connect.
 - Cleans up connections on disconnect.
-
----
-
-## 🐳 Deployment
-
-### Structure
