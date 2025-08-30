@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+	<head>
+		<meta charset="UTF-8"/>
+		<title>Pchat Installer</title>
+		<style>
+			body {
+				font-family: sans-serif;
+				padding: 2em;
+				background: #f0f2f5;
+			}
+
+			form {
+				max-width: 600px;
+				margin: auto;
+				padding: 2em;
+				background: white;
+				box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+			}
+
+			.step {
+				display: none;
+			}
+
+			.step.active {
+				display: block;
+			}
+
+			input,
+			button {
+				width: 100%;
+				padding: 10px;
+				margin: 10px 0;
+			}
+
+			.buttons {
+				display: flex;
+				justify-content: space-between;
+				gap: 10px;
+			}
+
+			h2 {
+				margin-top: 1em;
+			}
+
+			#status {
+				margin-top: 1em;
+			}
+		</style>
+	</head>
+
+	<body>
+		<form id="setup-form">
+			<h1>Pchat first run setup wizard</h1>
+
+			<div class="step active">
+				<h2>Admin Account</h2>
+				<input type="text" name="admin_user" placeholder="Admin Username" required/>
+				<input type="password" name="admin_pass" placeholder="Admin Password" required/>
+			</div>
+
+			<div class="step">
+				<h2>Signup Control</h2>
+				<label>
+					<input type="checkbox" name="signup_enabled" checked/>
+					Allow public signup
+				</label>
+			</div>
+
+
+			<div class="step">
+				<h2>Database</h2>
+				<input type="text" name="db_host" placeholder="DB Host" required/>
+				<input type="number" name="db_port" placeholder="DB Port" required/>
+				<input type="text" name="db_user" placeholder="DB User" required/>
+				<input type="password" name="db_password" placeholder="DB Password" required/>
+				<input type="text" name="db_name" placeholder="DB Name" required/>
+			</div>
+
+			<div class="step">
+				<h2>Redis</h2>
+				<input type="text" name="redis_host" placeholder="Redis Host" required/>
+				<input type="number" name="redis_port" placeholder="Redis Port" required/>
+				<input type="password" name="redis_pass" placeholder="Redis Password (Leave blank if there's none)"/>
+			</div>
+
+			<div class="step">
+				<h2>SMTP</h2>
+				<input type="text" name="smtp_host" placeholder="SMTP Host" required/>
+				<input type="number" name="smtp_port" placeholder="SMTP Port" required/>
+				<input type="text" name="smtp_user" placeholder="SMTP User" required/>
+				<input type="password" name="smtp_pass" placeholder="SMTP Password" required/>
+				<input type="email" name="smtp_from" placeholder="SMTP From Address" required/>
+			</div>
+
+			<div class="buttons">
+				<button type="button" id="backBtn">Back</button>
+				<button type="button" id="nextBtn">Next</button>
+				<button type="submit" id="submitBtn" style="display:none;">Finish Setup</button>
+			</div>
+			<p id="status"></p>
+		</form>
+
+		<script>
+			const steps = document.querySelectorAll(".step");
+const backBtn = document.getElementById("backBtn");
+const nextBtn = document.getElementById("nextBtn");
+const submitBtn = document.getElementById("submitBtn");
+const form = document.getElementById("setup-form");
+let currentStep = 0;
+
+function showStep(index) {
+steps.forEach((step, i) => {
+step.classList.toggle("active", i === index);
+});
+backBtn.style.display = index > 0 ? "inline-block" : "none";
+nextBtn.style.display = index < steps.length - 1 ? "inline-block" : "none";
+submitBtn.style.display = index === steps.length - 1 ? "inline-block" : "none";
+}
+
+backBtn.addEventListener("click", () => {
+if (currentStep > 0) {
+currentStep--;
+showStep(currentStep);
+}
+});
+
+nextBtn.addEventListener("click", () => {
+if (currentStep < steps.length - 1) {
+currentStep++;
+showStep(currentStep);
+}
+});
+
+form.addEventListener("submit", async function (e) {
+e.preventDefault();
+
+steps.forEach(step => step.classList.add("active"));
+
+const data = {};
+new FormData(form).forEach((value, key) => {
+if (["db_port", "redis_port", "smtp_port"].includes(key)) {
+data[key] = parseInt(value, 10);
+} else if (key === "signup_enabled") {
+data[key] = true;
+} else {
+data[key] = value;
+}
+});
+
+try { // Disable all inputs and buttons
+form.querySelectorAll("input, button").forEach(el => el.disabled = true);
+
+const res = await fetch("/setup", {
+method: "POST",
+headers: {
+"Content-Type": "application/json"
+},
+body: JSON.stringify(data)
+});
+
+if (res.ok) { // Remove the form
+form.remove();
+
+// Show success message
+const msg = document.createElement("p");
+msg.id = "status";
+msg.style.fontSize = "1.2em";
+msg.style.textAlign = "center";
+msg.style.padding = "2em";
+msg.style.background = "#d4edda";
+msg.style.color = "#155724";
+msg.textContent = " Setup complete! Server will restart shortly.";
+
+document.body.appendChild(msg);
+} else {
+const status = document.getElementById("status");
+status.innerText = "Setup failed: " + await res.text();
+form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+}
+} catch (err) {
+const status = document.getElementById("status");
+status.innerText = "Error: Unable to reach server.";
+form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+}
+});
+
+showStep(currentStep);
+		</script>
+
+	</body>
+
+</html>

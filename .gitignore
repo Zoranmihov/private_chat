@@ -1,0 +1,3 @@
+server/server-cert.pem
+server/server-key.pem
+server/config.json
